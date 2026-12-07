@@ -1,3 +1,12 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# WHAT: Leak-Free Crunchbase Relational Ingestion & Day-0 Founder Feature Builder
+# WHY:  objects.csv 'relationships' counts ALL lifetime employees, VPs, and board
+#       members (severe post-outcome leakage), and null founded_at rows distort
+#       vintage density if filled with 2008. Joining relationships.csv filtered
+#       strictly to founder/co-founder titles and dropping null founded_at rows
+#       yields 84,644 verified startups (1995-2014) with true Day-0 features.
+# ═══════════════════════════════════════════════════════════════════════════════
+
 """
 Layer 1: Crunchbase Data Ingestion & Leakage-Free Feature Engineering
 Merges relational tables (objects, funding_rounds, acquisitions), normalizes features,

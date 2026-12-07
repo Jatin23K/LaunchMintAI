@@ -124,7 +124,7 @@ def predict_startup_survival(
     # 2. Model Prediction
     pred_proba = float(model.predict_proba(df_input)[0][1])
     
-    # Determine Risk Tier (Calibrated against 9.11:1 baseline)
+    # Determine Risk Tier (Calibrated against 6.19:1 verified cohort baseline)
     if pred_proba >= 0.45:
         risk_tier = "STRONG_SURVIVOR"
     elif pred_proba >= 0.20:
