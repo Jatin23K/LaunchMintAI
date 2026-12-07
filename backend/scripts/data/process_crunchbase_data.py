@@ -107,11 +107,13 @@ def load_and_process():
     df['last_funding_at'] = pd.to_datetime(df['last_funding_at'], errors='coerce')
     df['closed_at'] = pd.to_datetime(df['closed_at'], errors='coerce')
 
-    # Extract founding year for cohort analysis
-    df['founded_year'] = df['founded_at'].dt.year.fillna(2008).astype(int)
+    # Extract founding year for cohort analysis — drop rows with missing founded_at
+    # (filling nulls with 2008 would create an artificial density spike and leak missingness).
+    df = df[df['founded_at'].notna()].copy()
+    df['founded_year'] = df['founded_at'].dt.year.astype(int)
     # Filter tech cohort 1995 - 2014
     df = df[(df['founded_year'] >= 1995) & (df['founded_year'] <= 2014)].copy()
-    print(f"   Retained {len(df):,} startups founded between 1995 and 2014.")
+    print(f"   Retained {len(df):,} startups with verified founding dates (1995-2014).")
 
     # Time to first funding (days) - strictly early signal
     time_to_first = (df['first_funding_at'] - df['founded_at']).dt.days
@@ -136,11 +138,27 @@ def load_and_process():
     # Funding Flag
     df['has_funding'] = (df['funding_total_usd'] > 0).astype(int)
 
-    # 6. Team & Operational Signals
+    # 6. Team & Operational Signals (True Day-0 Founder Count from relationships.csv)
+    # NOTE: objects.csv 'relationships' counts ALL lifetime employees, VPs, advisors, and
+    # board members (severe post-outcome leakage). We instead join relationships.csv
+    # filtered strictly to 'founder' / 'co-founder' titles to isolate Day-0 founder count.
     df['relationships'] = pd.to_numeric(df['relationships'], errors='coerce').fillna(0).astype(int)
     df['milestones'] = pd.to_numeric(df['milestones'], errors='coerce').fillna(0).astype(int)
-    df['founder_team_size'] = df['relationships'].clip(lower=0, upper=50)
     df['milestone_count'] = df['milestones'].clip(lower=0, upper=20)
+
+    rel_path = RAW_DATA_DIR / "relationships.csv"
+    if rel_path.exists():
+        print(f"   Extracting true Day-0 founder counts from {rel_path}...")
+        df_rel = pd.read_csv(rel_path, usecols=['relationship_object_id', 'person_object_id', 'title'], low_memory=False)
+        is_founder = df_rel['title'].fillna('').str.contains(r'\bfounder\b|co-founder|cofounder', case=False, regex=True)
+        founder_counts = (
+            df_rel[is_founder]
+            .groupby('relationship_object_id')['person_object_id']
+            .nunique()
+        )
+        df['founder_team_size'] = df['id'].map(founder_counts).fillna(0).astype(int).clip(lower=0, upper=10)
+    else:
+        raise FileNotFoundError(f"relationships.csv required for leak-free founder count: {rel_path}")
 
     # 7. Geographic Ecosystem Tiering
     df['city_clean'] = df['city'].fillna('').astype(str).str.lower().str.strip()

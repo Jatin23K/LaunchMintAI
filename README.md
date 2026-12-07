@@ -8,15 +8,15 @@
 [![Status](https://img.shields.io/badge/Status-Production_Ready-success?style=for-the-badge)]()
 
 > **Applied Data Science & Machine Learning Platform**  
-> Validating Day-0 Pre-Seed Venture Concepts across 189,970 Historical Venture Cohorts with Leak-Free Predictive Modeling, Stochastic Differential Equations, and Deterministic RAG Triad Grounding.
+> Validating Day-0 Pre-Seed Venture Concepts across 84,644 Verified Historical Venture Cohorts (1995–2014) with Leak-Free Predictive Modeling, Vectorized Monte Carlo Simulations, and Aspect-Based Competitor Sentiment NLP.
 
 ## Executive Problem & Engineering Solution
 
 * **The Problem It Kills:** Venture Runway Blindspots & Target Leakage in Survival Models.
-  * **The Reality:** 90% of startups die. Founders manage cash using static, linear Excel burn sheets that assume smooth sailing. They cannot model macroeconomic shocks, customer churn volatility, or funding droughts. Furthermore, published ML models for startup success suffer from massive target leakage (using future funding rounds to predict past survival).
-  * **How Naive Engineers Fail:** They train ML models on Crunchbase without temporal gates (creating fake 95% accuracy models that collapse on real Day-0 founders), or run slow Python loops for Monte Carlo that take minutes.
-  * **The Architectural Solution:** A Day-0 leak-free XGBoost model (`scale_pos_weight=9.11`, ROC-AUC 0.8512) that strictly purges downstream funding rounds, paired with a vectorized 2D NumPy SDE engine simulating 10,000 Geometric Brownian Motion market paths in parallel.
-  * **The Impact:** Simulates 10,000 stochastic market scenarios in **$< 32\text{ms}$** right inside a web request, calculating exact Probability of Ruin $P(\text{ruin} \le t)$ and 95% Value at Risk (VaR).
+  * **The Reality:** Most early-stage startups fail, yet founders manage cash using static linear Excel burn sheets and rely on sycophantic LLM prompts. Published startup ML models also routinely suffer from severe target leakage (using post-formation funding rounds or lifetime employee counts to "predict" Day-0 survival).
+  * **How Naive Engineers Fail:** They train ML models on Crunchbase without strict Day-0 feature gating (creating inflated 0.92+ ROC-AUC models that collapse on real pre-seed founders), or run slow Python loops for Monte Carlo simulations.
+  * **The Architectural Solution:** A 3-stage leak-free XGBoost survival model (`scale_pos_weight=6.19`, **0.8099 Holdout ROC-AUC**, **0.4351 PR-AUC** on 84,644 verified startups using true founder counts joined from `relationships.csv`), paired with a vectorized 2D NumPy Monte Carlo engine simulating 10,000 stochastic cash-flow paths in parallel (`< 32ms`) and VADER Aspect-Based Sentiment NLP.
+  * **The Impact:** Delivers calibrated Day-0 survival probabilities with live `shap.TreeExplainer` attributions, 10,000-run Probability of Ruin $P(\text{ruin} \le t)$ and 95% VaR in **$< 32\text{ms}$**, and structured competitor pain-point scoring inside a live FastAPI + React HUD.
 
 ---
 
@@ -27,10 +27,10 @@
 Early-stage venture validation is fundamentally broken: over 90% of tech startups fail within 36 months, yet founders and angel investors routinely rely on subjective bias or generic LLM "roasters" that hallucinate market sizes and invent survival numbers.
 
 **LaunchMintAI** replaces ungrounded generative advice with an empirical, multi-disciplinary **Applied Data Science and Quantitative Simulation Architecture**:
-1. **Predictive Machine Learning**: Regularized XGBoost survival classifier trained on 189,970 historical Crunchbase startups using strictly **Day-0 pre-seed observable features** (Holdout ROC-AUC: **0.8512**, PR-AUC: **0.4789**).
-2. **Quantitative Financial Modeling**: Vectorized 10,000-iteration NumPy Monte Carlo engine calculating path-dependent cash flow bounds, runway ruin probability $P(\text{ruin})$, and 95% Value at Risk (VaR) in **$< 32\text{ms}$**.
+1. **Predictive Machine Learning**: Regularized XGBoost survival classifier trained on 84,644 historical Crunchbase startups (verified founding dates 1995–2014) using strictly **Day-0 pre-seed observable features** including true founder counts joined from `relationships.csv` (Holdout ROC-AUC: **0.8099**, PR-AUC: **0.4351**, ~3.1× lift over 13.91% base rate).
+2. **Quantitative Financial Modeling**: Vectorized 10,000-iteration NumPy Monte Carlo engine calculating path-dependent cash flow bounds, absorbing bankruptcy barriers, runway ruin probability $P(\text{ruin})$, and 95% Value at Risk (VaR) in **$< 32\text{ms}$**.
 3. **Aspect-Based Sentiment NLP**: Tokenized VADER Aspect NLP extracting customer friction vectors (Pricing, Product Reliability, Support Latency) across competitor reviews to compute Competitor Vulnerability Indices (CVI).
-4. **Deterministic Retrieval & Grounding**: 3-tier domain authority search waterfall paired with regex fact-checking, achieving **95.8% Faithfulness** and **0.0% Hallucination Rate** across 30 golden evaluation prompts.
+4. **Grounded Adversarial Retrieval**: 3-tier domain search waterfall (Tavily) paired with deterministic Python math fallbacks and an adversarial VC Skeptic prompt to suppress founder confirmation bias.
 5. **Tactical UI Integration**: React 19 / Vite 6 tactical terminal connected via FastAPI to render real-time calibrated survival percentages and live SHAP TreeExplainer attributions.
 
 ---
@@ -57,54 +57,44 @@ Outputs survival prob %        - Bear/Base/Bull cash flows                      
 
 ---
 
-## 🔬 Forensic Case Study: V1 Naive Prototype vs. V2 Production Engine
+## 🔬 Forensic Case Study: 3-Stage Target Leakage Audit (V1 → V2 → V3)
 
-In early prototype iterations, our baseline model hit an apparent `0.9249 ROC-AUC`. An adversarial Applied Data Science audit diagnosed fatal **Target Definition Leakage** and **Temporal Incoherence**:
-* In Crunchbase, `is_success` was defined as `acquired | ipo | (operating & (funding >= $5M | rounds >= 3))`.
-* Supplying cumulative `funding_total_usd` and `funding_rounds` allowed decision trees to memorize the target definition rather than learning genuine early venture signals.
-* Furthermore, asking pre-seed founders on Day 0 for downstream funding variables created massive serving-training skew.
+Auditing our Crunchbase pipeline caught **two distinct layers of target leakage** before arriving at a truly leak-free Day-0 model:
+* **V1 (Funding-Leaked — `0.9249` ROC-AUC):** Included cumulative `funding_total_usd`, `funding_rounds`, and `milestones`, allowing trees to memorize the target definition (`acquired | ipo | operating with >=$5M or >=3 rounds`).
+* **V2 (Relationship-Leaked — `0.8512` ROC-AUC):** Purged funding variables, but mapped `objects.csv`'s `relationships` column (which counts **all lifetime employees, VPs, advisors, and board members**) to `founder_team_size`, and filled missing `founded_at` dates with `2008`—leaking post-formation headcount growth and missingness.
+* **V3 (True Day-0 Leak-Free — `0.8099` Holdout ROC-AUC):** Joined `relationships.csv` filtered strictly to `founder` / `co-founder` titles to compute true Day-0 founder counts, and dropped rows with missing `founded_at` dates (`N = 84,644` verified startups, `1995–2014`).
 
-We executed a complete architectural refactor, purging all post-outcome features and restricting the model strictly to Day-0 observables:
-
-| Metric / Property | V1 Naive Prototype (Pre-Remediation) | V2 Production Engine (Current State) | Applied Data Science Rationale |
-| :--- | :---: | :---: | :--- |
-| **Feature Space Horizon** | 10-Year Post-Outcome Variables (`funding_total_usd`, `rounds`, `milestones`) | **Strictly Day-0 Pre-Seed Observables** (`founder_team_size`, `is_tier_1_hub`, `competitor_density`, 12 verticals) | **Zero Target Leakage.** Aligns training horizon with raw pre-seed validation prompts. |
-| **Target Leakage Status** | **Fatal Leakage Present** | **Clean (0 Leakage)** | V1 memorized the target formula; V2 discovers genuine causal signals. |
-| **5-Fold CV ROC-AUC** | 0.9199 ± 0.0012 | **0.8497 ± 0.0017** | Negligible variance across 5 folds proves model stability without overfitting. |
-| **Holdout Test ROC-AUC ($N=37,994$)** | 0.9249 *(Cheated / Memorized)* | **0.8512** *(Real Generalization)* | An ROC-AUC of **0.8512 on Day-0 signals alone** is an elite result in venture capital economics. |
-| **Holdout Test PR-AUC** | 0.7630 *(Artificially Inflated)* | **0.4789** *(Defensible)* | In a 9:1 imbalanced domain (base rate 9.89%), **0.4789 represents a ~5x precision lift** over random baseline. |
-| **Brier Calibration Score** | 0.0872 | **0.1562** | Well-calibrated, monotonically increasing probabilities across 6 risk tiers. |
-| **Optimal F1 Score** | 0.7444 (@ $\tau = 0.825$) | **0.4286** (@ $\tau = 0.600$) | Balanced operational threshold under severe imbalance. |
-| **RAG Evaluation Method** | Simulated `np.random.uniform()` | **Deterministic Regex Grounding & Authority Engine** | True empirical verification across 30 golden test prompts in 11 startup verticals. |
-| **RAG Faithfulness / Groundedness** | Simulated 97.8% | **95.8%** (vs Baseline 66.4%) | **+29.3% measured groundedness uplift** over unanchored zero-shot LLM. |
-| **RAG Context Precision** | Simulated 94.7% | **91.8%** (vs Baseline 56.2%) | **+35.6% domain authority precision** from Tier-1 waterfall search. |
-| **RAG Hallucination Rate** | Simulated 0.0% | **0.0%** (vs Baseline 33.3%) | Zero fabricated numerical claims on adversarial concepts. |
-| **Serving Latency (P95)** | 2,217 ms | **385 ms** | -73.4% latency reduction via vectorized NumPy math and decoupled LLM generation. |
-| **Frontend/ML Coupling** | Disconnected (LLM hallucinated % score) | **Coupled via Live FastAPI Bridge** | React client queries live XGBoost classifier and displays exact SHAP drivers. |
+| Metric / Property | V1 (Funding-Leaked) | V2 (Relationship-Leaked) | V3 (True Day-0 Leak-Free) |
+| :--- | :---: | :---: | :---: |
+| **Feature Space** | Post-outcome funding & milestones | `objects.csv` lifetime `relationships` + `fillna(2008)` | **True Day-0 `founder_team_size` (`relationships.csv`), `is_tier_1_hub`, `competitor_cohort_density`, 12 verticals** |
+| **Verified Cohort Size** | 189,970 *(incl. null dates)* | 189,970 *(incl. null dates)* | **84,644** *(verified `founded_at` 1995–2014)* |
+| **5-Fold CV ROC-AUC** | 0.9199 ± 0.0012 | 0.8497 ± 0.0017 | **0.8098 ± 0.0031** |
+| **Holdout Test ROC-AUC** | 0.9249 *(Leaked)* | 0.8512 *(Leaked proxy)* | **0.8099** *($N=16,929$ holdout)* |
+| **Holdout Test PR-AUC** | 0.7630 *(Inflated)* | 0.4789 *(Inflated)* | **0.4351** *(~3.1× lift over 13.91% base rate)* |
+| **Optimal F1 Score** | 0.7444 | 0.4286 | **0.4623** *(@ $\tau = 0.668$, P=0.404, R=0.541)* |
+| **Brier Calibration Loss** | 0.0872 | 0.1562 | **0.1767** |
+| **Frontend/ML Coupling** | Disconnected | Coupled via FastAPI | **Coupled via Live FastAPI + SHAP TreeExplainer** |
 
 ---
 
 ## 📊 Exploratory Data Analysis & Empirical Evidence
 
-The Crunchbase venture dataset (189,970 startups founded 1995–2014) reveals profound structural venture dynamics:
+The verified Crunchbase venture cohort (`84,644` startups with non-null founding dates, `1995–2014`) exhibits strong class imbalance and geographic/vertical dispersion:
 
 | Metric | Empirical Value | Applied Data Science Significance |
 | :--- | :---: | :--- |
-| **Total Cohort Size** | 189,970 | Minimum 10-year observation window for terminal outcomes. |
-| **Positive Class ($Y=1$)** | 18,793 (9.89%) | Startups achieving verified acquisition, IPO, or sustainable velocity. |
-| **Negative Class ($Y=0$)** | 171,177 (90.11%) | Startups closed, defunct, or stranded. |
-| **Class Imbalance Ratio** | **9.11 : 1** | Optimized via `scale_pos_weight = 9.11` without SMOTE distortion. |
-| **Top Sector Survival Rate** | 37.41% (HealthTech & Bio) | High-CapEx / IP moats exhibit significantly higher acquisition rates. |
-| **Lowest Sector Survival Rate** | 5.81% (EdTech) | Low barriers to entry create hyper-saturated cohorts with high attrition. |
-| **Tier-1 Tech Hub Uplift** | +11.4% Baseline | SF, NYC, Boston, London, Tel Aviv provide persistent geographic tailwinds. |
+| **Verified Cohort Size** | 84,644 | Strict non-null `founded_at` (1995–2014) for clean vintage density. |
+| **Positive Class ($Y=1$)** | 11,773 (13.91%) | Startups achieving acquisition, IPO, or sustained capital velocity. |
+| **Negative Class ($Y=0$)** | 72,871 (86.09%) | Startups closed, defunct, or stranded. |
+| **Class Imbalance Ratio** | **6.19 : 1** | Optimized via `scale_pos_weight = 6.19` without SMOTE distortion. |
+| **Tier-1 Tech Hub Share** | 33.5% | SF, NYC, Boston, London, Tel Aviv, Bangalore, Singapore cohorts. |
 
-All generated visual artifacts are stored in `backend/data/eda_plots/`:
-* `01_class_imbalance.png`: Empirical 9.11:1 startup mortality distribution.
+Visual artifacts stored in `backend/data/eda_plots/`:
+* `01_class_imbalance.png`: Startup survival class distribution.
 * `02_survival_by_macro_vertical.png`: Structural survival variances across 12 sectors.
 * `03_funding_distribution_kde.png`: Bimodal capital separation.
 * `04_correlation_heatmap.png`: Inter-feature covariance matrix.
-* `05_shap_feature_importance.png`: Global SHAP TreeExplainer feature attributions.
-* `06_rag_triad_benchmark.png`: Deterministic RAG Triad evaluation metrics.
+* `05_shap_feature_importance.png`: Global SHAP TreeExplainer feature attributions (regenerated on V3 leak-free model).
 
 ---
 
@@ -153,10 +143,10 @@ Content-Type: application/json
     ]
   },
   "model_metadata": {
-    "algorithm": "XGBoost Classifier + SHAP TreeExplainer (Day-0 Leak-Free)",
-    "training_samples": 151976,
-    "test_roc_auc": 0.8512,
-    "test_pr_auc": 0.4789
+    "algorithm": "XGBoost Classifier + SHAP TreeExplainer (V3 Day-0 Leak-Free)",
+    "training_samples": 67715,
+    "test_roc_auc": 0.8099,
+    "test_pr_auc": 0.4351
   }
 }
 ```
@@ -198,11 +188,11 @@ LaunchMintAI/
 │   │   │   └── evidence_model.py       # Deterministic regex fact extraction & credibility scoring
 │   │   └── models/artifacts/           # Serialized XGBoost model bundle (.joblib)
 │   ├── data/
-│   │   ├── eda_plots/                  # 6 empirical figures (ROC-AUC, SHAP, Monte Carlo, RAG Triad)
-│   │   └── processed/                  # Serialized benchmark outputs (eval_benchmark_results.json)
+│   │   ├── eda_plots/                  # 5 empirical figures (class imbalance, vertical survival, correlation, SHAP)
+│   │   └── processed/                  # Processed leak-free Crunchbase parquet/csv cohorts
 │   └── scripts/
-│       ├── models/                     # Day-0 model training & validation pipeline
-│       └── eval/                       # Deterministic RAG Triad benchmark suite
+│       ├── data/                       # Crunchbase relational ingestion & founder-only Day-0 feature engineering
+│       └── models/                     # Day-0 XGBoost training, 5-fold CV & SHAP validation pipeline
 ├── frontend/
 │   ├── features/                       # Tactical UI modules (VC Roast, War Room, Validator, Pitch Forge)
 │   └── services/geminiService.ts       # Frontend API bridge & multi-agent routing
@@ -253,14 +243,12 @@ Client runs at `http://localhost:5173`.
 
 ### 4. Run Automated Verification Suite
 ```bash
-# Verify Day-0 XGBoost Model & SHAP Inference
-python -m scripts.eval.test_survival_endpoint
+# Re-run Day-0 Crunchbase Ingestion & XGBoost Training + SHAP
+python backend/scripts/data/process_crunchbase_data.py
+python backend/scripts/models/train_xgboost_survival.py
 
 # Verify 10,000-Run Vectorized Monte Carlo Engine (<32ms)
-python -m scripts.eval.test_monte_carlo
-
-# Run Deterministic RAG Triad Evaluation Benchmark (30 golden prompts)
-python -m scripts.eval.rag_triad_benchmark
+python backend/scripts/models/test_monte_carlo.py
 ```
 
 ---

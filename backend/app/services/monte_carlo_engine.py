@@ -9,11 +9,10 @@ import numpy as np
 from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
 
-# WHAT: Domain-specific Bayesian prior distributions for stochastic SDE parameters by vertical.
+# WHAT: Empirical sector parameter priors for stochastic cash-flow paths by vertical.
 # WHY: Cold-Start Resolution. Pre-seed startup concepts possess zero historical accounting ledgers.
-# We calibrated baseline monthly revenue drift (mu_g), volatility (sigma_g), churn, and burn scaling (alpha)
-# from historical Crunchbase cohort medians. When live monthly ledgers become available post-launch,
-# these priors update via conjugate Bayesian inference to reflect empirical venture performance.
+# We parameterize baseline monthly revenue drift (mu_g), volatility (sigma_g), churn, and burn scaling (alpha)
+# by macro-vertical so founders can stress-test runway ruin probabilities before live ledger data exists.
 SECTOR_FINANCIAL_PRIORS = {
     'SaaS & Enterprise': {
         'mean_monthly_growth': 0.08,    # 8% MoM baseline growth

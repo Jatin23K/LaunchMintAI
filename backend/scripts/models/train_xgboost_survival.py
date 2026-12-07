@@ -34,10 +34,10 @@ ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 EDA_PLOTS_DIR.mkdir(parents=True, exist_ok=True)
 
 # WHAT: Restrict numerical feature space strictly to Day-0 pre-seed observables and macro-vertical indicators.
-# WHY: Target Leakage Remediation. Initial prototype models achieved an apparent 0.9249 ROC-AUC by including
-# downstream variables ('funding_total_usd', 'funding_rounds', 'milestone_count'). Startups that raised Series B/C
-# survived by definition, meaning the model was memorizing post-formation capital events rather than predicting
-# pre-seed survivability. Restricting features strictly to Day-0 observables settles at a leak-free 0.8512 ROC-AUC.
+# WHY: Multi-Stage Target Leakage Remediation. V1 hit 0.9249 ROC-AUC by including downstream funding rounds;
+#      V2 hit 0.8512 ROC-AUC because objects.csv 'relationships' still leaked lifetime employees/board members
+#      and null founding dates were filled with 2008. Joining relationships.csv filtered strictly to founder
+#      titles and dropping null founded_at rows settles at a truly leak-free 0.8099 Holdout ROC-AUC (N=84,644).
 DAY_ZERO_NUMERICAL_FEATURES = [
     'founder_team_size',
     'is_tier_1_hub',
