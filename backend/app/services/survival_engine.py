@@ -15,20 +15,20 @@ from loguru import logger
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 ARTIFACT_PATH = BASE_DIR / "app" / "models" / "artifacts" / "xgboost_survival_model.joblib"
 
-# Historical Macro-Vertical Baseline Survival Rates (from Layer 1 EDA)
+# Historical Macro-Vertical Baseline Survival Rates (V3 Verified Cohort, N=84,644, 1995-2014)
 SECTOR_BASELINES = {
-    'HealthTech & Bio': 0.3741,
-    'CleanTech & Energy': 0.3592,
-    'Hardware & DeepTech': 0.2913,
-    'Security & Infrastructure': 0.1920,
-    'SaaS & Enterprise': 0.1473,
-    'Mobile & Social': 0.1426,
-    'AI & Data Intelligence': 0.1406,
-    'FinTech & Commerce': 0.1021,
-    'Marketplace & Logistics': 0.0979,
-    'Consumer Web & Media': 0.0962,
-    'EdTech': 0.0581,
-    'Other': 0.0424
+    'HealthTech & Bio': 0.4259,
+    'CleanTech & Energy': 0.3854,
+    'Hardware & DeepTech': 0.2991,
+    'Security & Infrastructure': 0.1828,
+    'AI & Data Intelligence': 0.1655,
+    'Mobile & Social': 0.1553,
+    'Marketplace & Logistics': 0.1500,
+    'SaaS & Enterprise': 0.1402,
+    'FinTech & Commerce': 0.1055,
+    'Consumer Web & Media': 0.0963,
+    'Other': 0.0822,
+    'EdTech': 0.0731
 }
 
 # WHAT: Global in-memory cache for the serialized XGBoost model bundle and SHAP TreeExplainer.
@@ -79,7 +79,7 @@ def predict_startup_survival(
     # Anchors the prediction to historical venture base rates (e.g., 14.7% for SaaS, 4.2% for Other) rather than arbitrary 50% priors.
     bundle = load_survival_model()
     if bundle is None:
-        baseline = SECTOR_BASELINES.get(macro_vertical, 0.1473)
+        baseline = SECTOR_BASELINES.get(macro_vertical, 0.1402)
         return {
             "status": "fallback",
             "survival_probability": round(baseline, 4),
@@ -154,7 +154,7 @@ def predict_startup_survival(
     positive_factors = [f"+{round(abs(c[1])*100, 1)}% · {c[0]}" for c in pos_drivers]
     risk_factors = [f"-{round(abs(c[1])*100, 1)}% · {c[0]}" for c in neg_drivers]
 
-    sector_baseline = SECTOR_BASELINES.get(macro_vertical, 0.1473)
+    sector_baseline = SECTOR_BASELINES.get(macro_vertical, 0.1402)
 
     return {
         "status": "success",
@@ -169,9 +169,9 @@ def predict_startup_survival(
             "risk_factors": risk_factors
         },
         "model_metadata": {
-            "algorithm": "XGBoost Classifier + SHAP TreeExplainer",
-            "training_samples": bundle["metrics"].get("total_training_samples", 151976),
-            "test_roc_auc": bundle["metrics"].get("roc_auc", 0.8170),
-            "test_pr_auc": bundle["metrics"].get("pr_auc", 0.7183)
+            "algorithm": "XGBoost Classifier + SHAP TreeExplainer (V3 Day-0 Leak-Free)",
+            "training_samples": bundle["metrics"].get("total_training_samples", 67715),
+            "test_roc_auc": bundle["metrics"].get("roc_auc", 0.8099),
+            "test_pr_auc": bundle["metrics"].get("pr_auc", 0.4351)
         }
     }

@@ -47,12 +47,12 @@ Early-stage venture validation is fundamentally broken: over 90% of tech startup
     [PILLAR 1: ML]        [PILLAR 2: QUANT/STATS]                              [PILLAR 3: NLP]           [PILLAR 4: RETRIEVAL]
    XGBoost Survival          10,000-Run Monte Carlo                               Competitor Pain            3-Tier Grounded
       Classifier               Financial Simulation                              Sentiment Analysis         Waterfall Search
-    (Day-0 Gated)                  (Vectorized)                                     (Aspect VADER)              (RAG Triad)
+    (Day-0 Gated)                  (Vectorized)                                     (Aspect VADER)           (Tavily + Python)
           │                              │                                                │                          │
-Trained on 189,970             Runs 10,000 parallel                             Scrapes competitor reviews  Tier-1 research domains
-historical startups.           paths in vectorized NumPy:                       and scores customer pain   (Statista/Gartner) +
-Outputs survival prob %        - Bear/Base/Bull cash flows                      density across pricing,    Regex Grounding Gate +
-+ SHAP explainability.         - Runway $P(\text{ruin})$ & 95% VaR              support, and uptime.       Ragas Faithfulness SLA.
+Trained on 84,644              Runs 10,000 parallel                             Scrapes competitor reviews  Tier-1 research domains
+verified startups.             paths in vectorized NumPy:                       and scores customer pain   (Statista/Gartner) +
+Outputs survival prob %        - Bear/Base/Bull cash flows                      density across pricing,    deterministic Python
++ SHAP explainability.         - Runway P(ruin) & 95% VaR                       support, and uptime.       CAGR/TAM math fallbacks.
 ```
 
 ---
@@ -160,13 +160,13 @@ Content-Type: application/json
   "macro_vertical": "SaaS & Enterprise",
   "initial_capital_usd": 2500000.0,
   "monthly_burn_rate_usd": 60000.0,
-  "initial_monthly_revenue_usd": 20000.0,
-  "simulation_months": 36,
+  "monthly_revenue_baseline_usd": 20000.0,
+  "target_horizon_months": 36,
   "num_simulations": 10000
 }
 ```
 
-### 3. Empirical RAG Triad Metrics
+### 3. Verified V3 Survival Model Evaluation Metrics
 ```http
 GET /eval_metrics
 ```

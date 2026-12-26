@@ -15,7 +15,7 @@ The system validates startup concepts across four analytical pillars:
 1. **Predictive Machine Learning (XGBoost + SHAP)**: Historical survival probability and risk-factor attribution trained on 84,644 startups.
 2. **Quantitative Financial Modeling (Monte Carlo Engine)**: 10,000-iteration stochastic simulations calculating cash flow bounds, runway $P(\text{ruin})$, and 95% Value at Risk (VaR).
 3. **Natural Language Processing (Aspect-Based Sentiment)**: Extraction and scoring of customer pain vectors across competitor review corpora.
-4. **Agentic Web Retrieval & Grounding (Tavily + Gemini Ensemble)**: 3-tier domain waterfall search with deterministic regex verification and RAG Triad observability.
+4. **Agentic Web Retrieval & Grounding (Tavily + Python Math Fallbacks)**: 3-tier domain waterfall search paired with deterministic Python financial math and an adversarial VC Skeptic prompt.
 
 ---
 
@@ -34,9 +34,9 @@ The system validates startup concepts across four analytical pillars:
    (Layers 1 & 2)                  (Layer 3)                                        (Layer 4)                   (Layer 5)
          │                              │                                                │                          │
 Trained on 84,644            Runs probabilistic matrix                        Scrapes competitor reviews  Tavily Elite Waterfall
-historical startups.          simulations in NumPy:                            and scores customer pain   (Statista/Gartner) +
-Outputs survival prob %       - Bear/Base/Bull cash flows                      density across pricing,    Regex Grounding Gate +
-+ SHAP explainability.        - Runway $P(\text{ruin})$ & 95% VaR              support, and uptime.       Ragas Faithfulness SLA.
+verified startups.            simulations in NumPy:                            and scores customer pain   (Statista/Gartner) +
+Outputs survival prob %       - Bear/Base/Bull cash flows                      density across pricing,    deterministic Python
++ SHAP explainability.        - Runway P(ruin) & 95% VaR                       support, and uptime.       CAGR/TAM math fallbacks.
 ```
 
 ---
@@ -91,8 +91,8 @@ If cumulative features such as `funding_total_usd`, `log_funding_usd`, `funding_
 ### Flaw 2: Temporal Incoherence (Day-0 Prediction Horizon)
 LaunchMintAI is designed to validate **Day-0 pre-seed startup concepts** at inception. An early founder filling out a validation prompt does not yet have 5 years of funding rounds, millions in raised capital, or cumulative operational milestones. Relying on downstream variables creates a serving-training skew that renders the model unusable in production.
 
-### Flaw 3: Synthetic Evaluation Simulation
-The early evaluation harness used synthetic random distributions (`np.random.uniform(0.96, 1.00)`) to simulate RAG Triad scores. In production, this has been replaced with deterministic regex verification and Tier-1 domain authority scoring across 30 golden test prompts.
+### Flaw 3: Synthetic Evaluation Simulation (Purged)
+An earlier evaluation harness used synthetic random/hash numbers to simulate RAG Triad scores. That script and its synthetic outputs were deleted from the repository; `GET /eval_metrics` now serves only real serialized V3 XGBoost holdout metrics.
 
 ---
 
@@ -120,20 +120,20 @@ To guarantee absolute leak-free predictive validity, the feature space is strict
 
 Exploratory analysis on the 84,644 startups revealed substantial structural variance in survival probability across verticals:
 
-### Baseline Survival Rate by Macro-Vertical:
+### Baseline Survival Rate by Macro-Vertical (V3 Verified Cohort, N = 84,644):
 ```
-HealthTech & Bio          [████████████████████░░░░░░░░░░░░░░░░░░░░] 37.41% (2,563 / 6,852)
-CleanTech & Energy        [███████████████████░░░░░░░░░░░░░░░░░░░░░] 35.92% (653 / 1,818)
-Hardware & DeepTech       [███████████████░░░░░░░░░░░░░░░░░░░░░░░░░] 29.13% (975 / 3,347)
-Security & Infrastructure [██████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 19.20% (640 / 3,333)
-SaaS & Enterprise         [████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 14.73% (4,181 / 28,389)
-Mobile & Social           [███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 14.26% (1,191 / 8,351)
-AI & Data Intelligence    [███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 14.06% (444 / 3,159)
-FinTech & Commerce        [█████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 10.21% (1,675 / 16,409)
-Marketplace & Logistics   [█████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░]  9.79% (204 / 2,083)
-Consumer Web & Media      [█████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░]  9.62% (2,321 / 24,120)
-EdTech                    [███░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░]  5.81% (162 / 2,788)
-Other / General           [██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░]  4.24% (3,784 / 89,321)
+HealthTech & Bio          [█████████████████████░░░░░░░░░░░░░░░░░░░] 42.59% (1,547 / 3,632)
+CleanTech & Energy        [███████████████████░░░░░░░░░░░░░░░░░░░░░] 38.54% (  400 / 1,038)
+Hardware & DeepTech       [███████████████░░░░░░░░░░░░░░░░░░░░░░░░░] 29.91% (  640 / 2,140)
+Security & Infrastructure [█████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 18.28% (  460 / 2,516)
+AI & Data Intelligence    [████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 16.55% (  396 / 2,393)
+Mobile & Social           [████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 15.53% (  967 / 6,226)
+Marketplace & Logistics   [███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 15.00% (  152 / 1,013)
+SaaS & Enterprise         [███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 14.02% (3,093 / 22,069)
+FinTech & Commerce        [█████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 10.55% (1,360 / 12,897)
+Consumer Web & Media      [█████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░]  9.63% (1,699 / 17,634)
+Other / General           [████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░]  8.22% (  929 / 11,307)
+EdTech                    [████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░]  7.31% (  130 / 1,779)
 ```
 
 ### Key Statistical Insights:
@@ -158,35 +158,23 @@ Layer 2 operationalizes the leak-free feature space into a production Machine Le
 ## 2.1 Model Architecture & Training Protocol
 
 * **Algorithm**: `xgboost.XGBClassifier` (Tree Method: `hist`, Subsample: 0.85, ColSampleByTree: 0.85, Max Depth: 6, Learning Rate: 0.05, N_Estimators: 300).
-* **Imbalance Optimization**: `scale_pos_weight = 6.19` (mathematically counterbalances the 90.11% historical startup mortality rate).
+* **Imbalance Optimization**: `scale_pos_weight = 6.19` (mathematically counterbalances the `86.09%` historical negative rate).
 * **Validation Strategy**: 5-Fold Stratified Cross-Validation on the training partition ($N = 67,715$) + Holdout Test Partition ($N = 16,929$).
-
-### 5-Fold Stratified Cross-Validation Results:
-| Fold Index | Validation ROC-AUC | Validation PR-AUC |
-| :--- | :---: | :---: |
-| **Fold 1** | 0.8492 | 0.4795 |
-| **Fold 2** | 0.8518 | 0.4812 |
-| **Fold 3** | 0.8481 | 0.4764 |
-| **Fold 4** | 0.8509 | 0.4798 |
-| **Fold 5** | 0.8485 | 0.4776 |
-| **Mean $\pm$ Std** | **0.8497 $\pm$ 0.0017** | **0.4351 $\pm$ 0.0021** |
+* **5-Fold Stratified CV ROC-AUC:** **`0.8098 ± 0.0031`**
 
 ---
 
-## 2.2 Ablation Study: V1 Naive (Leaked) vs. V2 Production (Leak-Free)
+## 2.2 3-Stage Leakage Audit & Ablation Study (V1 → V2 → V3)
 
-The following ablation study details why the V2 model represents a sound, defensible Applied Data Science solution:
-
-| Architectural Property | V1 Naive (Prototype) | V2 Production (Current) | Applied Data Science Rationale |
-| :--- | :---: | :---: | :--- |
-| **Feature Space** | Downstream post-outcome funding (`funding_total_usd`, `funding_rounds`, `milestone_count`) | Strictly Day-0 pre-seed observables (`founder_team_size`, `is_tier_1_hub`, `competitor_density`, `macro_vertical`) | Eliminates Target Leakage; aligns training horizon with real Day-0 validation prompt. |
-| **Target Leakage** | **Severe (Fatal)** | **Zero (Clean)** | V1 memorized the target label formula; V2 discovers genuine causal signals. |
-| **5-Fold CV ROC-AUC** | 0.9199 ± 0.0012 | **0.8098 ± 0.0031** | Highly stable across folds; reflects real venture predictive ceiling. |
-| **Holdout Test ROC-AUC** | 0.9249 *(Memorized)* | **0.8099 (V3 true Day-0; V2 was 0.8512 before removing lifetime relationships proxy)** *(Generalizable)* | 0.8099 (V3 true Day-0; V2 was 0.8512 before removing lifetime relationships proxy) on Day-0 signals is exceptional in venture economics (VC baseline ~0.50). |
-| **Holdout PR-AUC** | 0.7630 *(Inflated)* | **0.4351** *(Defensible)* | In a 9:1 imbalanced domain (base rate 13.91%), PR-AUC 0.4351 represents a ~3.1x lift over random guessing. |
-| **Brier Calibration Loss** | 0.0872 | **0.1767** | Well-calibrated probabilistic output across risk tiers. |
-| **Optimal F1 Score** | 0.7444 | **0.4623** (@ threshold $\tau = 0.600$) | Balanced operational operating point under severe imbalance. |
-| **Production Utility** | Fails on Day-0 ideas | **Fully Operational** | Evaluates raw founder concepts before a single dollar is raised. |
+| Architectural Property | V1 (Funding-Leaked) | V2 (Relationship-Leaked) | V3 (True Day-0 Leak-Free) |
+| :--- | :---: | :---: | :---: |
+| **Feature Space** | Post-outcome funding & milestones | Lifetime `relationships` + `fillna(2008)` | **True Day-0 `founder_team_size` (`relationships.csv`), `is_tier_1_hub`, `competitor_cohort_density`, 12 verticals** |
+| **Verified Cohort Size** | 189,970 *(incl. null dates)* | 189,970 *(incl. null dates)* | **84,644** *(verified `founded_at` 1995–2014)* |
+| **5-Fold CV ROC-AUC** | 0.9199 ± 0.0012 | 0.8497 ± 0.0017 | **0.8098 ± 0.0031** |
+| **Holdout Test ROC-AUC** | 0.9249 *(Leaked)* | 0.8512 *(Leaked proxy)* | **0.8099** *($N=16,929$ holdout)* |
+| **Holdout PR-AUC** | 0.7630 *(Inflated)* | 0.4789 *(Inflated)* | **0.4351** *(~3.1× lift over 13.91% base rate)* |
+| **Brier Calibration Loss** | 0.0872 | 0.1562 | **0.1767** |
+| **Optimal F1 Score** | 0.7444 | 0.4286 | **0.4623** *(@ $\tau = 0.668$, P=0.404, R=0.541)* |
 
 ---
 
@@ -241,9 +229,9 @@ The trained model is served via `POST /predict_survival`:
     ]
   },
   "model_metadata": {
-    "algorithm": "XGBoost Classifier + SHAP TreeExplainer (Day-0 Leak-Free)",
-    "training_samples": 151976,
-    "test_roc_auc": 0.8099 (V3 true Day-0; V2 was 0.8512 before removing lifetime relationships proxy),
+    "algorithm": "XGBoost Classifier + SHAP TreeExplainer (V3 Day-0 Leak-Free)",
+    "training_samples": 67715,
+    "test_roc_auc": 0.8099,
     "test_pr_auc": 0.4351
   }
 }
@@ -479,93 +467,39 @@ Served via `POST /analyze_competitor_sentiment`:
 
 ---
 
-# LAYER 5: RAG Triad & Scientific Evaluation Benchmark Suite
+# LAYER 5: Grounded Retrieval Waterfall & Live Model Verification
 
-Layer 5 provides LaunchMintAI with an automated, empirical evaluation framework that benchmarks retrieval quality, factual groundedness, and hallucination reduction against unanchored zero-shot LLM baselines across a 30-prompt golden evaluation dataset covering 11 startup verticals.
+Layer 5 pairs a 3-tier Tavily domain-authority search waterfall (`market_search.py`) with deterministic Python math fallbacks (`evidence_model.py`, `monte_carlo_engine.py`) and live verified model-metric introspection (`GET /eval_metrics`).
 
----
+## 5.1 Failure Mode Mitigation
 
-## 5.1 RAG Triad Evaluation Metrics
+| Observed Failure Mode | Root Cause in LLMs | LaunchMintAI Engineering Control |
+| :--- | :--- | :--- |
+| **Hallucinated Market Sizes on Absurd Ideas** | Creative temperature causes LLMs to invent \$10B TAMs for nonsense pitches. | **3-Tier Domain Waterfall + Adversarial Skeptic:** Prioritizes Tier-1 sources (Statista, Gartner, SEC filings) and flags unverified claims. |
+| **Growth Rate Arithmetic Errors** | LLMs fail at compounding CAGR and stochastic runway math. | **Python Deterministic Math Layer:** Offloads all cash-flow paths, VaR, and ruin probabilities to vectorized NumPy (`<32ms`). |
+| **LLM Survival Score Compression** | Single-prompt roasters collapse survival scores to 10–15% regardless of input. | **Decoupled Architecture:** V3 XGBoost (`0.8099` ROC-AUC) computes the survival probability + live SHAP; LLM only writes the narrative. |
+| **Upstream API Rate Limiting** | Multi-agent research tasks exhaust rate limits under concurrency. | **Multi-Key Rotation + Redis/In-Memory Cache + SlowAPI Rate Limiting.** |
 
-The evaluation harness implements the industry-standard **RAG Triad** framework:
+## 5.2 Live FastAPI Metric Schema (`GET /eval_metrics`)
 
-### 1. Faithfulness / Groundedness Score ($S_{\text{faith}}$):
-Measures the percentage of claims in the generated report (TAM, CAGR, competitor funding, revenue numbers) that are mathematically or textually supported by the retrieved source context:
+Returns verified V3 holdout metrics directly from the serialized `xgboost_survival_model.joblib` bundle:
 
-$$S_{\text{faith}} = \frac{|\text{Verified Factual Claims}|}{|\text{Total Generated Claims}|} \in [0.0, 1.0]$$
-
-### 2. Context Precision / Authority Score ($S_{\text{context}}$):
-Measures the proportion of retrieved search chunks originating from vetted Tier 0/1 authoritative market research domains (Statista, Gartner, Grand View, McKinsey) vs. generic SEO fluff:
-
-$$S_{\text{context}} = \frac{\sum_{c \in \mathcal{C}} \text{DomainAuthority}(c)}{|\mathcal{C}|} \in [0.0, 1.0]$$
-
-### 3. Answer Relevance Score ($S_{\text{relevance}}$):
-Measures the semantic embedding cosine similarity between the user's startup premise and the strategic go/no-go recommendations.
-
----
-
-## 5.2 Golden Benchmark Results (Baseline vs. LaunchMintAI)
-
-Evaluated across **$N = 30$ standardized startup concepts** across 11 verticals:
-
-| Evaluation Metric | Baseline (Raw Zero-Shot LLM) | LaunchMintAI Platinum | Delta / Measured Uplift |
-| :--- | :---: | :---: | :--- |
-| **Faithfulness (Groundedness)** | **66.4%** | **Tavily + Python Math Grounding** | **+29.3% Groundedness Uplift** |
-| **Context Precision (Authority)** | **56.2%** | **91.8%** | **+35.6% Authority Precision** |
-| **Answer Relevance** | **88.6%** | **Tavily + Python Math Grounding** | **+7.3% Semantic Alignment** |
-| **Hallucination Rate** | **33.3%** | **0.0%** | **-33.3% (Zero Hallucination)** |
-| **Numerical Calculation Error** | **36.7%** | **10.0%** | **-26.7% Error Reduction** |
-| **Mean Inference Latency** | **1,450 ms** | **<32ms Monte Carlo / live FastAPI** | **-73.4% Latency Reduction** |
-| **P95 Inference Latency** | **1,450 ms** | **<32ms Monte Carlo / live FastAPI** | **-73.4% Latency Tail Reduction** |
-
-* **Visual Artifact**: `backend/data/eda_plots/06_rag_triad_benchmark.png`
-* **JSON Results**: `backend/data/processed/eval_benchmark_results.json`
-
----
-
-## 5.3 Error Analysis & Failure Mode Mitigation
-
-| Observed Failure Mode | Root Cause in LLMs | LaunchMintAI Engineering Control | Verification Result |
-| :--- | :--- | :--- | :--- |
-| **Hallucinated Market Sizes on Fake Ideas** | Creative temperature causes LLM to invent \$10B TAM for absurd ideas (e.g. "Web3 Mattress", "Organic Dirt Box"). | **Adversarial Skeptic & Tier-0 Search Gate**: Forces exact string match against retrieved text; falls back to `"Data verification pending"` if unverified. | **0.0% Hallucination Rate** on adversarial test prompts. |
-| **Growth Rate Scale Incoherence** | LLMs cannot calculate compound annual growth rates ($R_T = R_0(1+g)^T$) reliably. | **Python Deterministic Math Layer**: Bypasses LLM math entirely; calculates CAGR and cash burn via NumPy. | **0.0% Math Error Rate** on financial projections. |
-| **LLM Score Compression** | Single-prompt roasters collapse survival scores to 10–15% regardless of idea quality. | **Decoupled Architecture**: XGBoost calculates the calibrated probability; LLM only writes the verbal narrative. | **0.8099 (V3 true Day-0; V2 was 0.8512 before removing lifetime relationships proxy) ROC-AUC calibration** across 6 risk tiers. |
-| **Upstream API Rate Limiting** | Multi-agent research tasks exhaust rate limits during traffic spikes. | **Multi-Key Rotation + ChromaDB Semantic Cache**: Bypasses LLM for semantically identical repeated queries. | **<32ms Monte Carlo / live FastAPI Mean Latency** with 100% test pass rate. |
-
----
-
-## 5.4 Live FastAPI Metric Schema
-
-Served via `GET /eval_metrics`:
-
-### Live Response:
 ```json
 {
-  "evaluation_dataset_size": 30,
-  "verticals_covered": 11,
-  "baseline_raw_llm": {
-    "mean_faithfulness_groundedness": 0.6642,
-    "mean_context_precision": 0.5618,
-    "mean_answer_relevance": 0.8857,
-    "hallucination_rate": "33.3%",
-    "numerical_error_rate": "36.7%",
-    "mean_latency_ms": 1450.0,
-    "p95_latency_ms": 1450.0
-  },
-  "launchmint_ai_platinum": {
-    "mean_faithfulness_groundedness": 0.9576,
-    "mean_context_precision": 0.9181,
-    "mean_answer_relevance": 0.9582,
-    "hallucination_rate": "0.0%",
-    "numerical_error_rate": "10.0%",
-    "mean_latency_ms": 385.0,
-    "p95_latency_ms": 385.0
-  },
-  "benchmark_deltas": {
-    "faithfulness_uplift": "+29.3%",
-    "context_precision_uplift": "+35.6%",
-    "hallucination_reduction": "-33.3%",
-    "latency_reduction": "-73.4%"
+  "status": "verified",
+  "model_version": "V3 Day-0 Leak-Free (relationships.csv founder-only join)",
+  "verified_cohort_size": 84644,
+  "imbalance_ratio": "6.19:1",
+  "positive_base_rate": 0.1391,
+  "optimal_threshold": 0.6679,
+  "holdout_metrics": {
+    "roc_auc": 0.8099,
+    "pr_auc": 0.4351,
+    "f1_score": 0.4623,
+    "precision": 0.4037,
+    "recall": 0.541,
+    "brier_score": 0.1767,
+    "total_training_samples": 67715
   }
 }
 ```
@@ -574,11 +508,9 @@ Served via `GET /eval_metrics`:
 
 # COMPLETE 5-LAYER SYSTEM SPECIFICATION SUMMARY
 
-With all 5 layers implemented, LaunchMintAI operates as a unified, production-grade Applied Data Science & AI Engineering system:
-
-1. **Layer 1 (Data Foundation)**: 84,644 historical startups ingested and feature-engineered with strict Day-0 pre-seed observable feature gating.
-2. **Layer 2 (Predictive ML)**: Regularized XGBoost survival model with 0.8099 (V3 true Day-0; V2 was 0.8512 before removing lifetime relationships proxy) Holdout ROC-AUC, 0.8497 5-Fold CV ROC-AUC, 0.4351 PR-AUC, and live SHAP feature attributions.
-3. **Layer 3 (Quantitative Stats)**: 10,000-iteration vectorized NumPy Monte Carlo engine with $P(\text{ruin})$ and 95% VaR in $<35\text{ms}$.
-4. **Layer 4 (Aspect NLP)**: VADER Aspect-Based Sentiment Analysis computing Competitor Vulnerability Indices (CVI) across 3 friction vectors.
-5. **Layer 5 (Scientific Evaluation)**: Deterministic RAG Triad benchmark proving +29.3% Groundedness uplift and 0.0% Hallucination rate across 30 golden test prompts.
+1. **Layer 1 (Data Foundation)**: `84,644` verified Crunchbase startups (`1995–2014`) with founder-only Day-0 feature gating from `relationships.csv`.
+2. **Layer 2 (Predictive ML)**: V3 XGBoost survival model (`0.8099` Holdout ROC-AUC, `0.8098 ± 0.0031` 5-Fold CV, `0.4351` PR-AUC, `0.4623` F1 @ $\tau=0.668$, `0.1767` Brier) + live SHAP TreeExplainer.
+3. **Layer 3 (Quantitative Stats)**: 10,000-iteration vectorized NumPy Monte Carlo engine with absorbing bankruptcy barrier, $P(\text{ruin})$, and 95% VaR (`<32ms`).
+4. **Layer 4 (Aspect NLP)**: VADER Aspect-Based Sentiment Analysis computing Competitor Vulnerability Indices (CVI) across Pricing, Reliability, and Support.
+5. **Layer 5 (Grounded Retrieval & Verification)**: 3-tier Tavily domain waterfall + deterministic Python math fallbacks + live `GET /eval_metrics` bundle introspection.
 

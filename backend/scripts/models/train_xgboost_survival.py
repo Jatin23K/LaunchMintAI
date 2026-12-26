@@ -1,7 +1,8 @@
 """
 Layer 2: XGBoost Startup Survival Classifier & SHAP Explainability Engine
-Trains a production XGBoost model on 189,970 historical startups with 5-fold CV,
-computes SHAP feature attributions, and exports the serialized model artifact.
+Trains the V3 Day-0 leak-free XGBoost model on 84,644 verified historical startups
+(1995-2014) with 5-fold CV, computes SHAP feature attributions, and exports the
+serialized model artifact.
 """
 
 import os
@@ -104,10 +105,10 @@ def train():
     )
     print(f"   Train set: {len(X_train):,} | Test set: {len(X_test):,}", flush=True)
 
-    # WHAT: Calculate cost-sensitive loss weight: scale_pos_weight = N_neg / N_pos (~9.11).
-    # WHY: Avoids SMOTE/oversampling. In venture data, only 9.89% of startups succeed. Synthetic interpolation
-    # in one-hot categorical spaces creates illegal fractional categories (e.g. 0.35 in vertical_saas) and distorts
-    # posterior probability calibration (Brier loss). scale_pos_weight scales positive class gradients directly in tree splits.
+    # WHAT: Calculate cost-sensitive loss weight: scale_pos_weight = N_neg / N_pos (~6.19).
+    # WHY: Avoids SMOTE/oversampling. In our verified cohort (N=84,644), only 13.91% of startups succeed. Synthetic
+    # interpolation in one-hot categorical spaces creates illegal fractional categories (e.g. 0.35 in vertical_saas)
+    # and distorts posterior calibration (Brier loss). scale_pos_weight scales positive gradients directly in tree splits.
     neg_count = int(np.sum(y_train == 0))
     pos_count = int(np.sum(y_train == 1))
     scale_pos_weight = float(neg_count / max(1, pos_count))
@@ -128,8 +129,8 @@ def train():
         tree_method='hist'
     )
 
-    # WHAT: 5-Fold Stratified Cross-Validation on the training set (N=151,976).
-    # WHY: Preserves the 9.11:1 imbalance ratio and vertical cohort densities across every split. An Out-Of-Time (OOT)
+    # WHAT: 5-Fold Stratified Cross-Validation on the training set (N=67,715).
+    # WHY: Preserves the 6.19:1 imbalance ratio and vertical cohort densities across every split. An Out-Of-Time (OOT)
     # temporal train/test split would starve emerging verticals (CleanTech, EdTech had near-zero volume pre-2005).
     # Temporal leakage was eliminated at the feature engineering layer via strict Day-0 gating instead.
     print("\n🔄 Running 5-Fold Stratified Cross-Validation...", flush=True)
@@ -172,10 +173,10 @@ def train():
     y_pred_proba = model.predict_proba(X_test)[:, 1]
     
     # WHAT: Calculate optimal decision threshold (tau) maximizing balanced F1 score on the PR curve.
-    # WHY: With a 9.11:1 class imbalance, a default 0.50 threshold is arbitrary. While tau=0.600 optimizes
-    # harmonic mean F1 for academic benchmarking, in production deployment tau is dynamically tuned based on
-    # investor Expected Value (EV) payoff matrices: early-stage angels lower tau to 0.35 to maximize recall,
-    # whereas debt lenders raise tau to 0.75 to prioritize precision and prevent defaults.
+    # WHY: With a 6.19:1 class imbalance, a default 0.50 threshold is arbitrary. While tau=0.668 optimizes
+    # harmonic mean F1 for benchmarking, in production deployment tau is dynamically tuned based on
+    # investor Expected Value (EV) payoff matrices: early-stage angels lower tau to maximize recall,
+    # whereas debt lenders raise tau to prioritize precision and prevent defaults.
     precisions, recalls, thresholds = precision_recall_curve(y_test, y_pred_proba)
     f1_scores = 2 * (precisions * recalls) / np.clip(precisions + recalls, 1e-8, None)
     best_idx = np.argmax(f1_scores)
@@ -184,9 +185,9 @@ def train():
     y_pred_optimal = (y_pred_proba >= optimal_threshold).astype(int)
 
     # WHAT: Compute comprehensive discrimination, precision-recall, and probabilistic calibration metrics.
-    # WHY: ROC-AUC (0.8512) measures global ranking discrimination but can be overly optimistic under severe imbalance
-    # due to dominant true negatives. PR-AUC (0.4789) demonstrates a ~5x lift over the 9.89% random baseline.
-    # Brier score (0.1562) verifies that raw model probabilities reflect empirical frequentist survival odds.
+    # WHY: ROC-AUC (0.8099) measures global ranking discrimination but can be optimistic under class imbalance.
+    # PR-AUC (0.4351) demonstrates a ~3.1x lift over the 13.91% base rate, and Brier loss (0.1767) tracks
+    # probabilistic calibration across the 16,929-startup holdout split.
     test_roc_auc = roc_auc_score(y_test, y_pred_proba)
     test_pr_auc = average_precision_score(y_test, y_pred_proba)
     test_f1 = f1_score(y_test, y_pred_optimal)

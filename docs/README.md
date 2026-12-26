@@ -9,10 +9,10 @@
 ## 📌 Overview
 
 LaunchMintAI provides forensic startup validation by replacing hallucination-prone LLM business advice with an empirical, multi-disciplinary Data Science and Machine Learning architecture:
-* **Predictive ML**: Day-0 leak-free XGBoost survival classifier trained on 189,970 startups (0.8512 Holdout ROC-AUC).
-* **Quantitative Simulation**: 10,000-run vectorized NumPy Monte Carlo engine computing runway ruin probability $P(\text{ruin})$ and 95% VaR.
-* **Aspect NLP**: VADER Aspect-Based Sentiment Analysis scoring competitor customer friction.
-* **Deterministic Grounding**: 3-tier waterfall search with regex verification achieving 95.8% faithfulness and 0.0% hallucination.
+* **Predictive ML**: V3 Day-0 leak-free XGBoost survival classifier trained on **84,644** verified startups (`0.8099` Holdout ROC-AUC, `0.4351` PR-AUC, `6.19:1` imbalance) with live SHAP TreeExplainer attributions.
+* **Quantitative Simulation**: 10,000-run vectorized NumPy Monte Carlo engine computing runway ruin probability $P(\text{ruin})$ and 95% VaR in `<32ms`.
+* **Aspect NLP**: VADER Aspect-Based Sentiment Analysis scoring competitor customer friction and Competitor Vulnerability Index (CVI).
+* **Grounded Retrieval**: 3-tier Tavily domain waterfall search paired with deterministic Python CAGR/TAM math fallbacks and an adversarial VC Skeptic prompt.
 
 ---
 
@@ -60,10 +60,10 @@ GEMINI_API_KEY_3=your_third_gemini_key
 ```
 
 #### Verify the Pre-Trained Model
-Ensure the retrained Day-0 model bundle exists at:
+Ensure the trained V3 Day-0 model bundle exists at:
 `backend/app/models/artifacts/xgboost_survival_model.joblib`
 
-*(If you wish to re-train the model from scratch across the 189k Crunchbase dataset, run `python -m scripts.models.train_xgboost_survival`)*.
+*(To re-run ingestion and training from scratch across the 84,644 verified Crunchbase startups, run `python backend/scripts/data/process_crunchbase_data.py` followed by `python backend/scripts/models/train_xgboost_survival.py`.)*
 
 #### Start Backend Server
 ```bash
@@ -90,30 +90,28 @@ The application will launch at `http://localhost:5173`.
 
 ## 🧪 Verification & Benchmark Suite
 
-Run the automated verification suite to confirm model inference and system integrity:
+Run the automated verification scripts to confirm model inference and system integrity:
 
 ```bash
-# In the backend directory with venv activated:
+# From the repository root (with backend venv activated):
 
-# 1. Test Day-0 Survival Model & SHAP Explainer
-python -m scripts.eval.test_survival_endpoint
+# 1. Re-run Day-0 Crunchbase Ingestion & V3 XGBoost Training + SHAP
+python backend/scripts/data/process_crunchbase_data.py
+python backend/scripts/models/train_xgboost_survival.py
 
-# 2. Test 10,000-Iteration Vectorized Monte Carlo Simulation
-python -m scripts.eval.test_monte_carlo
-
-# 3. Run Deterministic RAG Triad Evaluation Benchmark (30 golden prompts)
-python -m scripts.eval.rag_triad_benchmark
+# 2. Test 10,000-Iteration Vectorized Monte Carlo Simulation (<32ms)
+python backend/scripts/models/test_monte_carlo.py
 ```
 
-All benchmark figures and JSON results will output to:
-* `backend/data/processed/eval_benchmark_results.json`
+Key generated artifacts:
+* `backend/app/models/artifacts/xgboost_survival_model.joblib`
 * `backend/data/eda_plots/05_shap_feature_importance.png`
-* `backend/data/eda_plots/06_rag_triad_benchmark.png`
+* Live holdout metrics via `GET /eval_metrics`
 
 ---
 
 ## 📖 Deep-Dive Documentation
 
 For full architectural specifications, target leakage audits, and statistical defenses, refer to:
-* [`LAUNCHMINT_DOCUMENTATION.md`](../LAUNCHMINT_DOCUMENTATION.md): Applied Data Science case study, flaw post-mortem, and senior interview guide.
+* [`LAUNCHMINT_DOCUMENTATION.md`](../LAUNCHMINT_DOCUMENTATION.md): Applied Data Science case study, 3-stage target leakage post-mortem, and interview defense guide.
 * [`ARCHITECTURE_SPEC.md`](ARCHITECTURE_SPEC.md): Complete 5-layer engineering specification.

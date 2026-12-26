@@ -132,7 +132,7 @@ function VCRoastApp({ onBack, setStatus }: { onBack: () => void, setStatus: (s: 
                         </div>
                         <div className="bg-slate-900/50 border border-slate-800 p-8 rounded-2xl flex flex-col items-center justify-center text-center">
                             <div className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Empirical Survival Score</div>
-                            <div className="text-[10px] font-mono text-emerald-400 mb-3">XGBoost ML · 189k Cohort</div>
+                            <div className="text-[10px] font-mono text-emerald-400 mb-3">XGBoost ML · 84.6k Cohort</div>
                             <div className="text-7xl font-black text-red-500 tracking-tighter mb-3">{data.survival_chance}%</div>
                             <div className="px-3 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-[10px] font-black uppercase mb-3">
                                 {(data as any).risk_tier || "Critical Risk"}
