@@ -14,7 +14,7 @@ import pandas as pd
 import joblib
 from pathlib import Path
 
-from sklearn.model_selection import train_test_split, StratifiedKFold
+from sklearn.model_selection import train_test_split, StratifiedKFold, cross_validate
 from sklearn.metrics import (
     roc_auc_score, average_precision_score, precision_recall_curve,
     f1_score, precision_score, recall_score, brier_score_loss
@@ -34,11 +34,7 @@ EDA_PLOTS_DIR = BASE_DIR / "data" / "eda_plots"
 ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 EDA_PLOTS_DIR.mkdir(parents=True, exist_ok=True)
 
-# WHAT: Restrict numerical feature space strictly to Day-0 pre-seed observables and macro-vertical indicators.
-# WHY: Multi-Stage Target Leakage Remediation. V1 hit 0.9249 ROC-AUC by including downstream funding rounds;
-#      V2 hit 0.8512 ROC-AUC because objects.csv 'relationships' still leaked lifetime employees/board members
-#      and null founding dates were filled with 2008. Joining relationships.csv filtered strictly to founder
-#      titles and dropping null founded_at rows settles at a truly leak-free 0.8099 Holdout ROC-AUC (N=84,644).
+# Day-0 pre-seed observables only (prevents post-seed target leakage)
 DAY_ZERO_NUMERICAL_FEATURES = [
     'founder_team_size',
     'is_tier_1_hub',
@@ -105,10 +101,7 @@ def train():
     )
     print(f"   Train set: {len(X_train):,} | Test set: {len(X_test):,}", flush=True)
 
-    # WHAT: Calculate cost-sensitive loss weight: scale_pos_weight = N_neg / N_pos (~6.19).
-    # WHY: Avoids SMOTE/oversampling. In our verified cohort (N=84,644), only 13.91% of startups succeed. Synthetic
-    # interpolation in one-hot categorical spaces creates illegal fractional categories (e.g. 0.35 in vertical_saas)
-    # and distorts posterior calibration (Brier loss). scale_pos_weight scales positive gradients directly in tree splits.
+    # Cost-sensitive class weight (avoids SMOTE distortion in one-hot vertical space)
     neg_count = int(np.sum(y_train == 0))
     pos_count = int(np.sum(y_train == 1))
     scale_pos_weight = float(neg_count / max(1, pos_count))
@@ -129,32 +122,19 @@ def train():
         tree_method='hist'
     )
 
-    # WHAT: 5-Fold Stratified Cross-Validation on the training set (N=67,715).
-    # WHY: Preserves the 6.19:1 imbalance ratio and vertical cohort densities across every split. An Out-Of-Time (OOT)
-    # temporal train/test split would starve emerging verticals (CleanTech, EdTech had near-zero volume pre-2005).
-    # Temporal leakage was eliminated at the feature engineering layer via strict Day-0 gating instead.
+    # 5-fold stratified CV preserves class ratio across all macro-verticals
     print("\n🔄 Running 5-Fold Stratified Cross-Validation...", flush=True)
     skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-    cv_roc_scores = []
-    cv_pr_scores = []
+    cv_results = cross_validate(
+        model, X_train, y_train,
+        cv=skf,
+        scoring=['roc_auc', 'average_precision'],
+        n_jobs=-1
+    )
+    cv_roc_scores = cv_results['test_roc_auc']
+    cv_pr_scores = cv_results['test_average_precision']
 
-    for fold, (train_idx, val_idx) in enumerate(skf.split(X_train, y_train), 1):
-        X_tr, y_tr = X_train.iloc[train_idx], y_train[train_idx]
-        X_val, y_val = X_train.iloc[val_idx], y_train[val_idx]
-        
-        fold_model = xgb.XGBClassifier(
-            n_estimators=200, max_depth=6, learning_rate=0.05,
-            subsample=0.85, colsample_bytree=0.85,
-            scale_pos_weight=scale_pos_weight, eval_metric='aucpr',
-            random_state=42, tree_method='hist'
-        )
-        fold_model.fit(X_tr, y_tr, verbose=False)
-        val_proba = fold_model.predict_proba(X_val)[:, 1]
-        
-        fold_roc = roc_auc_score(y_val, val_proba)
-        fold_pr = average_precision_score(y_val, val_proba)
-        cv_roc_scores.append(fold_roc)
-        cv_pr_scores.append(fold_pr)
+    for fold, (fold_roc, fold_pr) in enumerate(zip(cv_roc_scores, cv_pr_scores), 1):
         print(f"   Fold {fold}/5 -> ROC-AUC: {fold_roc:.4f} | PR-AUC: {fold_pr:.4f}", flush=True)
 
     print(f"   Mean CV ROC-AUC:  {np.mean(cv_roc_scores):.4f} (+/- {np.std(cv_roc_scores):.4f})", flush=True)
@@ -162,21 +142,13 @@ def train():
 
     # 2. Fit on Full Training Set
     print("\n⚡ Fitting final model on full training set (300 trees)...", flush=True)
-    model.fit(
-        X_train, y_train,
-        eval_set=[(X_train, y_train), (X_test, y_test)],
-        verbose=False
-    )
+    model.fit(X_train, y_train)
 
     # 3. Evaluate on Unseen Test Set
     print("Evaluating on Holdout Test Set...", flush=True)
     y_pred_proba = model.predict_proba(X_test)[:, 1]
     
-    # WHAT: Calculate optimal decision threshold (tau) maximizing balanced F1 score on the PR curve.
-    # WHY: With a 6.19:1 class imbalance, a default 0.50 threshold is arbitrary. While tau=0.668 optimizes
-    # harmonic mean F1 for benchmarking, in production deployment tau is dynamically tuned based on
-    # investor Expected Value (EV) payoff matrices: early-stage angels lower tau to maximize recall,
-    # whereas debt lenders raise tau to prioritize precision and prevent defaults.
+    # Sweep PR curve for F1-optimal decision threshold under class imbalance
     precisions, recalls, thresholds = precision_recall_curve(y_test, y_pred_proba)
     f1_scores = 2 * (precisions * recalls) / np.clip(precisions + recalls, 1e-8, None)
     best_idx = np.argmax(f1_scores)
@@ -184,10 +156,7 @@ def train():
     
     y_pred_optimal = (y_pred_proba >= optimal_threshold).astype(int)
 
-    # WHAT: Compute comprehensive discrimination, precision-recall, and probabilistic calibration metrics.
-    # WHY: ROC-AUC (0.8099) measures global ranking discrimination but can be optimistic under class imbalance.
-    # PR-AUC (0.4351) demonstrates a ~3.1x lift over the 13.91% base rate, and Brier loss (0.1767) tracks
-    # probabilistic calibration across the 16,929-startup holdout split.
+    # Holdout discrimination, precision-recall, and probability calibration metrics
     test_roc_auc = roc_auc_score(y_test, y_pred_proba)
     test_pr_auc = average_precision_score(y_test, y_pred_proba)
     test_f1 = f1_score(y_test, y_pred_optimal)
